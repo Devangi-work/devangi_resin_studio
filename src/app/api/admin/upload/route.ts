@@ -16,12 +16,12 @@ export async function POST(request: Request) {
 
     const upload = await uploadImageToBlob(file, file.name, "admin-media");
 
-    // Automatically record every uploaded image asset in the Media Library
+    // Automatically record every uploaded image asset in the Media Library with optimized WebP metadata
     const mediaItem = await dbStore.addMediaItem({
-      fileName: file.name,
+      fileName: upload.pathname.split("/").pop() || file.name,
       url: upload.url,
-      fileSize: file.size,
-      mimeType: file.type || "image/png",
+      fileSize: upload.size,
+      mimeType: upload.contentType,
       altText: file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
     });
 

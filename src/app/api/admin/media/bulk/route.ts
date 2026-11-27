@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/auth";
 import { dbStore } from "@/lib/db";
+import { deleteBlobObject } from "@/lib/blob";
 import { z } from "zod";
 
 const bulkDeleteSchema = z.object({
@@ -21,6 +22,12 @@ export async function DELETE(request: Request) {
     }
 
     const { ids } = result.data;
+    const allMedia = await dbStore.getMediaItems();
+    const toDelete = allMedia.filter((m: any) => ids.includes(m.id));
+    await Promise.all(
+      toDelete.map((item: any) => (item.url ? deleteBlobObject(item.url) : Promise.resolve(true)))
+    );
+
     const res = await dbStore.bulkDeleteMedia(ids);
 
     return NextResponse.json({ success: true, count: res.count, deleted: true });

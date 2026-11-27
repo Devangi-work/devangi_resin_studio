@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useCart } from "@/lib/store/cart";
 import { ShoppingBag, Sparkles, Check } from "lucide-react";
 import { computeFestivePrice } from "@/lib/festival";
@@ -26,9 +27,10 @@ export interface ProductCardProps {
     category?: { name: string; slug: string };
   };
   aspectRatio?: "portrait" | "square";
+  priority?: boolean;
 }
 
-export function ProductCard({ product, aspectRatio = "square" }: ProductCardProps) {
+export function ProductCard({ product, aspectRatio = "square", priority = false }: ProductCardProps) {
   const { addItem } = useCart();
   const [added, setAdded] = React.useState(false);
   const regular = Number(product.regularPrice) || 0;
@@ -51,8 +53,13 @@ export function ProductCard({ product, aspectRatio = "square" }: ProductCardProp
     product.images?.[0]?.imageUrl ||
     "/images/logo/resin_logo.png";
 
-  const secondaryImage =
-    product.images?.[1]?.imageUrl || primaryImage;
+  const hasSecondary = Boolean(
+    product.images &&
+    product.images.length > 1 &&
+    product.images[1]?.imageUrl &&
+    product.images[1].imageUrl !== primaryImage
+  );
+  const secondaryImage = hasSecondary ? product.images![1].imageUrl : null;
 
   const isOutOfStock =
     Boolean(product.trackInventory) &&
@@ -109,20 +116,48 @@ export function ProductCard({ product, aspectRatio = "square" }: ProductCardProp
         }`}
       >
         {/* Primary Image */}
-        <img
-          src={primaryImage}
-          alt={product.name}
-          className="product-card-image w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-0"
-          loading="lazy"
-        />
+        {primaryImage.startsWith("data:") ? (
+          <img
+            src={primaryImage}
+            alt={product.name}
+            className={`product-card-image w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
+              secondaryImage ? "group-hover:opacity-0" : ""
+            }`}
+            loading={priority ? "eager" : "lazy"}
+          />
+        ) : (
+          <Image
+            src={primaryImage}
+            alt={product.name}
+            fill
+            priority={priority}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className={`product-card-image object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
+              secondaryImage ? "group-hover:opacity-0" : ""
+            }`}
+          />
+        )}
 
-        {/* Secondary Hover Image */}
-        <img
-          src={secondaryImage}
-          alt={product.name}
-          className="product-card-image w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-700 ease-out group-hover:scale-105"
-          loading="lazy"
-        />
+        {/* Secondary Hover Image (rendered only when distinct from primary) */}
+        {secondaryImage && (
+          secondaryImage.startsWith("data:") ? (
+            <img
+              src={secondaryImage}
+              alt={product.name}
+              className="product-card-image w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-700 ease-out group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <Image
+              src={secondaryImage}
+              alt={product.name}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              loading="lazy"
+              className="product-card-image object-cover absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-700 ease-out group-hover:scale-105"
+            />
+          )
+        )}
 
         {/* Badges */}
         <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 flex flex-col items-start gap-1 z-10 max-w-[92%] pointer-events-none">

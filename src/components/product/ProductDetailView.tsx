@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/store/cart";
 import { computeFestivePrice } from "@/lib/festival";
@@ -652,18 +653,29 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
         <div className="lg:col-span-7 space-y-4">
           {/* Main Showcase Image */}
           <div className="aspect-square bg-white rounded-3xl overflow-hidden border border-[#E8E0D5] shadow-sm relative group">
-            <img
-              src={activeImage}
-              alt={product.name}
-              className="w-full h-full object-cover transition-all duration-300"
-            />
+            {activeImage?.startsWith("data:") ? (
+              <img
+                src={activeImage}
+                alt={product.name}
+                className="w-full h-full object-cover transition-all duration-300"
+              />
+            ) : (
+              <Image
+                src={activeImage}
+                alt={product.name}
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 58vw, 650px"
+                className="object-cover transition-all duration-300"
+              />
+            )}
             {isFestive ? (
-              <span className="absolute top-4 left-4 text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#6A162B] via-[#8F223D] to-[#6A162B] text-[#FFDF78] border border-[#FFDF78]/70 px-3.5 py-1.5 rounded-full shadow-lg flex items-center space-x-1.5">
+              <span className="absolute top-4 left-4 text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#6A162B] via-[#8F223D] to-[#6A162B] text-[#FFDF78] border border-[#FFDF78]/70 px-3.5 py-1.5 rounded-full shadow-lg flex items-center space-x-1.5 z-10">
                 <Sparkles className="w-3.5 h-3.5 text-[#FFDF78]" />
                 <span>{festDiscountBadge ? `${festDiscountBadge} FESTIVE` : "Festive Special"}</span>
               </span>
             ) : hasDiscount ? (
-              <span className="absolute top-4 left-4 text-xs font-bold uppercase tracking-wider bg-[#DF4C4C] text-white px-3 py-1 rounded-full shadow-sm">
+              <span className="absolute top-4 left-4 text-xs font-bold uppercase tracking-wider bg-[#DF4C4C] text-white px-3 py-1 rounded-full shadow-sm z-10">
                 Save ₹{savedAmount.toFixed(0)}
               </span>
             ) : null}
@@ -676,17 +688,29 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
                 <button
                   key={img.id || idx}
                   onClick={() => setActiveImage(img.imageUrl)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all ${
+                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all relative ${
                     activeImage === img.imageUrl
                       ? "border-[#D4AF37] shadow-md scale-95"
                       : "border-[#E8E0D5] opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <img
-                    src={img.imageUrl}
-                    alt={img.altText || product.name}
-                    className="w-full h-full object-cover"
-                  />
+                  {img.imageUrl?.startsWith("data:") ? (
+                    <img
+                      src={img.imageUrl}
+                      alt={img.altText || product.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Image
+                      src={img.imageUrl}
+                      alt={img.altText || product.name}
+                      fill
+                      sizes="80px"
+                      loading="lazy"
+                      className="object-cover"
+                    />
+                  )}
                 </button>
               ))}
             </div>

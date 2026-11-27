@@ -191,6 +191,10 @@ export default function AdminSettingsPage() {
   const [uploadingSignature, setUploadingSignature] = useState(false);
   const [signatureMsg, setSignatureMsg] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [isSignatureMediaPickerOpen, setIsSignatureMediaPickerOpen] = useState(false);
+
+  // UPI QR Media Picker state
+  const [isUpiQrMediaPickerOpen, setIsUpiQrMediaPickerOpen] = useState(false);
 
   // Keepsake Studio Showcase Images state
   const [isKeepsakeMediaPickerOpen, setIsKeepsakeMediaPickerOpen] = useState(false);
@@ -435,6 +439,21 @@ export default function AdminSettingsPage() {
       setSettings((prev: any) => ({ ...prev, popupBannerImageUrl: selected[0].url }));
     }
     setIsBannerMediaPickerOpen(false);
+  };
+
+  const handleSelectSignatureFromLibrary = (selected: { url: string }[]) => {
+    if (selected && selected.length > 0) {
+      setSettings((prev: any) => ({ ...prev, signatureUrl: selected[0].url }));
+      setSignatureMsg("Signature selected from Media Library! Remember to click 'Save Settings' to apply across all generated receipts.");
+    }
+    setIsSignatureMediaPickerOpen(false);
+  };
+
+  const handleSelectUpiQrFromLibrary = (selected: { url: string }[]) => {
+    if (selected && selected.length > 0) {
+      setSettings((prev: any) => ({ ...prev, upiQrCodeUrl: selected[0].url }));
+    }
+    setIsUpiQrMediaPickerOpen(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -958,6 +977,15 @@ export default function AdminSettingsPage() {
                   </span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => setIsSignatureMediaPickerOpen(true)}
+                  className="px-4 py-2 bg-[#FAF8F5] text-[#2C332D] border border-[#E8E0D5] hover:bg-[#F3EFEA] text-xs font-semibold rounded-xl flex items-center space-x-1.5 transition shadow-sm"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#800020]" />
+                  <span>Choose from Media Library</span>
+                </button>
+
                 {settings.signatureUrl && (
                   <button
                     type="button"
@@ -1330,13 +1358,24 @@ export default function AdminSettingsPage() {
                     }
                   }}
                 />
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("qrUploadInput")?.click()}
-                  className="px-4 py-2 bg-[#2C332D] text-white text-xs font-semibold rounded-xl hover:bg-[#3D473E] transition shadow-sm"
-                >
-                  {settings.upiQrCodeUrl ? "Replace QR Code Image" : "Upload QR Code Image"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("qrUploadInput")?.click()}
+                    className="px-4 py-2 bg-[#2C332D] text-white text-xs font-semibold rounded-xl hover:bg-[#3D473E] flex items-center space-x-1.5 transition shadow-sm"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{settings.upiQrCodeUrl ? "Replace QR Code Image" : "Upload QR Code Image"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsUpiQrMediaPickerOpen(true)}
+                    className="px-4 py-2 bg-[#FAF8F5] text-[#2C332D] border border-[#E8E0D5] hover:bg-[#F3EFEA] text-xs font-semibold rounded-xl flex items-center space-x-1.5 transition shadow-sm"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#800020]" />
+                    <span>Choose from Media Library</span>
+                  </button>
+                </div>
                 <p className="text-[11px] text-[#736C66]">
                   Upload your Google Pay, PhonePe, or Paytm QR code (Max 5MB). It will be saved securely to Vercel Blob and displayed directly to buyers.
                 </p>
@@ -2560,6 +2599,24 @@ export default function AdminSettingsPage() {
         multiple={false}
         title="Select Promotional Banner from Media Gallery"
         onSelect={handleSelectBannerFromLibrary}
+      />
+
+      {/* Media Picker Modal for Signature with Stamp */}
+      <MediaPickerModal
+        isOpen={isSignatureMediaPickerOpen}
+        onClose={() => setIsSignatureMediaPickerOpen(false)}
+        multiple={false}
+        title="Select Signature with Stamp from Media Library"
+        onSelect={handleSelectSignatureFromLibrary}
+      />
+
+      {/* Media Picker Modal for UPI QR Code */}
+      <MediaPickerModal
+        isOpen={isUpiQrMediaPickerOpen}
+        onClose={() => setIsUpiQrMediaPickerOpen(false)}
+        multiple={false}
+        title="Select UPI QR Code Image from Media Library"
+        onSelect={handleSelectUpiQrFromLibrary}
       />
     </div>
   );

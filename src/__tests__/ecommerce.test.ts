@@ -304,14 +304,24 @@ test("E-Commerce Test Suite", async (t) => {
 
     const realImageBlob = new Blob([new Uint8Array(testImageBuffer)], { type: "image/heic" });
     const uploadedReal = await uploadImageToBlob(realImageBlob, "iphone_photo.HEIC", "test-uploads");
-    assert.ok(uploadedReal.pathname.endsWith(".jpg"));
-    assert.ok(uploadedReal.url.startsWith("data:image/jpeg;base64,") || uploadedReal.url.endsWith(".jpg"));
+    assert.ok(uploadedReal.pathname.endsWith(".webp") || uploadedReal.pathname.endsWith(".jpg"));
+    assert.ok(
+      uploadedReal.url.startsWith("data:image/webp;base64,") ||
+      uploadedReal.url.startsWith("data:image/jpeg;base64,") ||
+      uploadedReal.url.endsWith(".webp") ||
+      uploadedReal.url.endsWith(".jpg")
+    );
 
     // Dummy buffer fallback test
     const dummyHeic = new Blob(["fake-heic-data"], { type: "image/heic" });
     const uploaded = await uploadImageToBlob(dummyHeic, "resin_sample.heic", "test-uploads");
-    assert.ok(uploaded.pathname.endsWith(".jpg"));
-    assert.ok(uploaded.url.startsWith("data:image/jpeg;base64,") || uploaded.url.endsWith(".jpg"));
+    assert.ok(uploaded.pathname.endsWith(".webp") || uploaded.pathname.endsWith(".jpg"));
+    assert.ok(
+      uploaded.url.startsWith("data:image/webp;base64,") ||
+      uploaded.url.startsWith("data:image/jpeg;base64,") ||
+      uploaded.url.endsWith(".webp") ||
+      uploaded.url.endsWith(".jpg")
+    );
   });
 
   // 8. UPI Payment Screenshot OCR Text Parser Test
