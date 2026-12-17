@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Script from "next/script";
 import {
   Heart,
   Mail,
@@ -16,10 +17,39 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+const REACH_VIRTUAL_WIDTH = 400;
+
 export function Footer() {
   const [settings, setSettings] = useState<any>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [customer, setCustomer] = useState<any>(null);
+  const reachOuterRef = useRef<HTMLDivElement>(null);
+  const reachInnerRef = useRef<HTMLDivElement>(null);
+  const [reachScale, setReachScale] = useState(0.6);
+  const [reachHeight, setReachHeight] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    const outer = reachOuterRef.current;
+    const inner = reachInnerRef.current;
+    if (!outer || !inner) return;
+
+    const updateLayout = () => {
+      const availableWidth = outer.clientWidth;
+      if (availableWidth <= 0) return;
+      const nextScale = Math.min(0.62, availableWidth / REACH_VIRTUAL_WIDTH);
+      setReachScale(nextScale);
+      const innerHeight = inner.offsetHeight;
+      if (innerHeight > 0) {
+        setReachHeight(Math.ceil(innerHeight * nextScale));
+      }
+    };
+
+    updateLayout();
+    const observer = new ResizeObserver(updateLayout);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     // 1. Fetch site settings
@@ -54,10 +84,10 @@ export function Footer() {
   return (
     <footer className="bg-[#230E16] text-[#FAF4EE] pt-16 pb-12 border-t border-[#3A1C26]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-12 border-b border-[#3A1C26]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.45fr_0.9fr_0.95fr_1.3fr_1.4fr] gap-10 lg:gap-6 pb-12 border-b border-[#3A1C26]">
           
           {/* Brand Info with Logo */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="md:col-span-2 lg:col-span-1 space-y-4">
             <Link href="/" className="flex items-center space-x-3 group">
               <img
                 src="/images/logo/resin_logo.png"
@@ -241,6 +271,36 @@ export function Footer() {
                 <span>{settings?.contactPhone || "+91 98765 43210"}</span>
               </p>
             </div>
+          </div>
+
+          {/* Hostinger Reach Form */}
+          <div className="w-full max-w-[245px]">
+            <div
+              ref={reachOuterRef}
+              className="w-full overflow-hidden rounded-lg"
+              style={reachHeight ? { height: `${reachHeight}px` } : undefined}
+            >
+              <div
+                ref={reachInnerRef}
+                data-reach-form="0a56ffdb-41ef-4ac3-8b97-d3d3845e5a45"
+                style={{
+                  width: `${REACH_VIRTUAL_WIDTH}px`,
+                  transform: `scale(${reachScale})`,
+                  transformOrigin: "top left",
+                }}
+              />
+            </div>
+            <Script
+              id="hostinger-reach-embed"
+              src="https://cdn-reach.hostinger.com/js/embed.js"
+              strategy="afterInteractive"
+              onReady={() => {
+                const reachEmbed = (
+                  window as Window & { __reachEmbed?: { init?: () => void } }
+                ).__reachEmbed;
+                reachEmbed?.init?.();
+              }}
+            />
           </div>
         </div>
 
