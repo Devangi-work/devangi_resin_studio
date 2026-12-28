@@ -40,6 +40,12 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
     shortDescription: initialData?.shortDescription || "",
     description: initialData?.description || "",
     categoryId: initialData?.categoryId || "",
+    categoryIds:
+      Array.isArray(initialData?.categoryIds) && initialData.categoryIds.length > 0
+        ? initialData.categoryIds
+        : initialData?.categoryId
+          ? [initialData.categoryId]
+          : ([] as string[]),
     sku: initialData?.sku || "",
     productType: initialData?.productType || "ready_made",
     status: initialData?.status || "published",
@@ -128,13 +134,39 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
       .then((res) => res.json())
       .then((data) => {
         setCategories(data);
-        if (!formData.categoryId && data.length > 0) {
-          setFormData((prev) => ({ ...prev, categoryId: data[0].id }));
+        if (Array.isArray(data) && data.length > 0) {
+          setFormData((prev) => {
+            const currentIds: string[] = Array.isArray(prev.categoryIds) ? prev.categoryIds : [];
+            if (currentIds.length > 0) return prev;
+            if (prev.categoryId) {
+              return { ...prev, categoryIds: [prev.categoryId] };
+            }
+            return { ...prev, categoryId: data[0].id, categoryIds: [data[0].id] };
+          });
         }
       })
       .catch((err) => console.error(err))
       .finally(() => setLoadingCats(false));
   }, []);
+
+  const handleToggleCategory = (catId: string) => {
+    setFormData((prev) => {
+      const currentIds: string[] = Array.isArray(prev.categoryIds) ? prev.categoryIds : [];
+      const exists = currentIds.includes(catId);
+      const nextIds = exists
+        ? currentIds.filter((id) => id !== catId)
+        : [...currentIds, catId];
+      const nextPrimary =
+        prev.categoryId && nextIds.includes(prev.categoryId)
+          ? prev.categoryId
+          : nextIds[0] || "";
+      return {
+        ...prev,
+        categoryIds: nextIds,
+        categoryId: nextPrimary,
+      };
+    });
+  };
 
   // Auto-generate slug and SKU from product name if empty
   const handleNameChange = (val: string) => {
@@ -338,6 +370,19 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
     e.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+
+    const selectedCatIds: string[] = Array.isArray(formData.categoryIds) && formData.categoryIds.length > 0
+      ? formData.categoryIds
+      : formData.categoryId
+        ? [formData.categoryId]
+        : [];
+
+    if (selectedCatIds.length === 0) {
+      setErrorMessage("Please select at least one category.");
+      setActiveTab("general");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -366,8 +411,15 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
           Boolean(formData.customInitialsEnabled)
         );
 
+      const primaryCategoryId =
+        formData.categoryId && selectedCatIds.includes(formData.categoryId)
+          ? formData.categoryId
+          : selectedCatIds[0];
+
       const payload = {
         ...formData,
+        categoryId: primaryCategoryId,
+        categoryIds: selectedCatIds,
         isFestivalSpecial: Boolean(formData.isFestivalSpecial),
         festivalDiscountType: formData.festivalDiscountType || "percentage",
         festivalDiscountPercentage: formData.festivalDiscountType === "fixed" ? null : (formData.festivalDiscountPercentage ? Number(formData.festivalDiscountPercentage) : null),
@@ -524,25 +576,7 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <div>
-                <label className="text-xs font-semibold text-[#2C332D] block mb-1">
-                  Category *
-                </label>
-                <select
-                  required
-                  value={formData.categoryId}
-                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs bg-[#FAF8F5] border border-[#E8E0D5] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
                 <label className="text-xs font-semibold text-[#2C332D] block mb-1">
                   SKU (Stock Keeping Unit) *
@@ -569,6 +603,99 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                   <option value="made_to_order">Made to Order (Curing Needed)</option>
                   <option value="customised">Personalised / Customised</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Multiple Categories Selector */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[#2C332D]">
+                  Categories *{" "}
+                  <span className="font-normal text-[#736C66]">
+                    (Select one or multiple categories for this product)
+                  </span>
+                </label>
+                <span className="text-[11px] font-semibold text-[#8C7A72]">
+                  {(formData.categoryIds || []).length} selected
+                </span>
+              </div>
+
+              {/* Selected Category Chips */}
+              {(formData.categoryIds || []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {(formData.categoryIds || []).map((cid: string) => {
+                    const cat = categories.find((c) => c.id === cid);
+                    if (!cat) return null;
+                    const isPrimary = formData.categoryId === cid;
+                    return (
+                      <span
+                        key={cid}
+                        className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FAF4EC] text-[#2C332D] border border-[#D4AF37]/60"
+                      >
+                        <span>{cat.name}</span>
+                        {isPrimary && (formData.categoryIds || []).length > 1 && (
+                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded bg-[#2C332D] text-[#FFDF78]">
+                            Primary
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCategory(cid)}
+                          className="text-[#8C7A72] hover:text-red-600 transition-colors"
+                          title={`Remove ${cat.name}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Checkbox Grid of All Categories */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-52 overflow-y-auto p-3 bg-[#FAF8F5] border border-[#E8E0D5] rounded-xl">
+                {loadingCats ? (
+                  <p className="text-xs text-[#736C66] col-span-full py-2">Loading categories...</p>
+                ) : categories.length === 0 ? (
+                  <p className="text-xs text-[#736C66] col-span-full py-2">No categories available.</p>
+                ) : (
+                  categories.map((c) => {
+                    const isChecked = (formData.categoryIds || []).includes(c.id);
+                    return (
+                      <label
+                        key={c.id}
+                        className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs cursor-pointer transition-all ${
+                          isChecked
+                            ? "bg-white border-[#D4AF37] text-[#2C332D] font-semibold shadow-2xs"
+                            : "bg-white/60 border-[#E8E0D5] text-[#736C66] hover:bg-white hover:text-[#2C332D]"
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleCategory(c.id)}
+                            className="rounded border-[#E8E0D5] text-[#2C332D] focus:ring-[#D4AF37]"
+                          />
+                          <span className="truncate">{c.name}</span>
+                        </div>
+                        {isChecked && (formData.categoryIds || []).length > 1 && formData.categoryId !== c.id && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setFormData((prev) => ({ ...prev, categoryId: c.id }));
+                            }}
+                            className="text-[10px] text-[#B8972E] hover:underline ml-2 shrink-0"
+                            title="Set as primary category"
+                          >
+                            Make primary
+                          </button>
+                        )}
+                      </label>
+                    );
+                  })
+                )}
               </div>
             </div>
 

@@ -38,31 +38,46 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  // Strictly fetch related products only from the same category as the active product
-  const targetCategoryId = product.categoryId || product.category?.id || null;
-  const targetCategorySlug = product.category?.slug || null;
+  // Fetch related products sharing any category with the active product
+  const targetCategoryIds: string[] = Array.isArray(product.categoryIds) && product.categoryIds.length > 0
+    ? product.categoryIds
+    : product.categoryId
+      ? [product.categoryId]
+      : product.category?.id
+        ? [product.category.id]
+        : [];
+  const targetCategorySlugs: string[] = Array.isArray(product.categories) && product.categories.length > 0
+    ? product.categories.map((c: any) => c.slug).filter(Boolean)
+    : product.category?.slug
+      ? [product.category.slug]
+      : [];
 
   let relatedProducts: any[] = [];
-  if (targetCategoryId || targetCategorySlug) {
+  if (targetCategoryIds.length > 0 || targetCategorySlugs.length > 0) {
     const relatedRes = await dbStore.getProducts({
-      categoryId: targetCategoryId || undefined,
-      categorySlug: targetCategorySlug || undefined,
       status: "published",
-      limit: 50,
+      limit: 100,
     });
 
     relatedProducts = (relatedRes.products || [])
       .filter((p: any) => {
         if (p.id === product.id) return false;
-        const pCatId = p.categoryId || p.category?.id;
-        const pCatSlug = p.category?.slug;
-        if (targetCategoryId && pCatId) {
-          return pCatId === targetCategoryId;
+        const pCatIds: string[] = Array.isArray(p.categoryIds) && p.categoryIds.length > 0
+          ? p.categoryIds
+          : p.categoryId
+            ? [p.categoryId]
+            : p.category?.id
+              ? [p.category.id]
+              : [];
+        if (targetCategoryIds.some((cid) => pCatIds.includes(cid))) {
+          return true;
         }
-        if (targetCategorySlug && pCatSlug) {
-          return pCatSlug === targetCategorySlug;
-        }
-        return false;
+        const pCatSlugs: string[] = Array.isArray(p.categories) && p.categories.length > 0
+          ? p.categories.map((c: any) => c.slug).filter(Boolean)
+          : p.category?.slug
+            ? [p.category.slug]
+            : [];
+        return targetCategorySlugs.some((slug) => pCatSlugs.includes(slug));
       })
       .slice(0, 4);
   }

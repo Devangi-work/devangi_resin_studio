@@ -141,6 +141,7 @@ if (sql) {
     created_at TIMESTAMP DEFAULT NOW() NOT NULL,
     CONSTRAINT review_likes_unique UNIQUE (review_id, user_identifier)
   );`.catch(() => { });
+  sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS category_ids JSONB DEFAULT '[]'::jsonb;`.catch(() => { });
   sql`CREATE TABLE IF NOT EXISTS product_review_permissions (
     id TEXT PRIMARY KEY,
     product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -152,6 +153,72 @@ if (sql) {
     created_at TIMESTAMP DEFAULT NOW() NOT NULL,
     CONSTRAINT review_permissions_unique UNIQUE (product_id, customer_id)
   );`.catch(() => { });
+}
+
+// Helper functions for normalizing and enriching multi-category product assignments
+function parseJsonArray(val: unknown): string[] {
+  if (Array.isArray(val)) {
+    return Array.from(new Set(val.filter((v): v is string => typeof v === "string" && v.trim().length > 0).map((v) => v.trim())));
+  }
+  if (typeof val === "string" && val.trim().startsWith("[")) {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) {
+        return Array.from(new Set(parsed.filter((v): v is string => typeof v === "string" && v.trim().length > 0).map((v) => v.trim())));
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function resolveProductCategoryIds(rawCategoryIds: unknown, fallbackCategoryId?: string | null): string[] {
+  const parsed = parseJsonArray(rawCategoryIds);
+  const primary = typeof fallbackCategoryId === "string" ? fallbackCategoryId.trim() : "";
+  if (parsed.length === 0) {
+    return primary ? [primary] : [];
+  }
+  if (primary && !parsed.includes(primary)) {
+    return [primary, ...parsed];
+  }
+  return parsed;
+}
+
+function normalizeProductCategoryInput(categoryIdsInput: unknown, categoryIdInput?: string | null) {
+  const parsed = parseJsonArray(categoryIdsInput);
+  const single = typeof categoryIdInput === "string" ? categoryIdInput.trim() : "";
+  const categoryIds = parsed.length > 0 ? parsed : (single ? [single] : []);
+  const primaryCategoryId =
+    single && categoryIds.includes(single)
+      ? single
+      : (categoryIds[0] || single || "");
+  if (primaryCategoryId && !categoryIds.includes(primaryCategoryId)) {
+    categoryIds.unshift(primaryCategoryId);
+  }
+  return { categoryId: primaryCategoryId, categoryIds };
+}
+
+function enrichProductWithCategories<T extends Record<string, any>>(
+  prod: T,
+  allCats: any[]
+) {
+  const categoryIds = resolveProductCategoryIds(prod.categoryIds, prod.categoryId);
+  const categories = categoryIds
+    .map((cid) => allCats.find((c: any) => c.id === cid))
+    .filter(Boolean);
+  const primaryCategoryId =
+    (prod.categoryId && categoryIds.includes(prod.categoryId) ? prod.categoryId : categoryIds[0]) || "";
+  const category =
+    allCats.find((c: any) => c.id === primaryCategoryId) || categories[0] || undefined;
+
+  return {
+    ...prod,
+    categoryId: primaryCategoryId,
+    categoryIds,
+    category,
+    categories,
+  };
 }
 
 // =========================================================================
@@ -434,7 +501,9 @@ export const dbStore = {
     if (sql) {
       try {
         const prodCount = await sql`
-          SELECT count(*) FROM products WHERE category_id = ${id} AND status != 'archived';
+          SELECT count(*) FROM products
+          WHERE status != 'archived'
+            AND (category_id = ${id} OR category_ids @> ${JSON.stringify([id])}::jsonb);
         `;
         if (prodCount && Number(prodCount[0].count) > 0) {
           throw new Error("Cannot delete category containing active products. Reassign or archive products first.");
@@ -443,6 +512,13 @@ export const dbStore = {
       } catch (e: any) {
         if (e.message?.includes("Cannot delete category")) throw e;
         console.error("DB deleteCategory error:", e);
+      }
+    } else {
+      const hasActiveProducts = store.products.some(
+        (p) => p.status !== "archived" && resolveProductCategoryIds(p.categoryIds, p.categoryId).includes(id)
+      );
+      if (hasActiveProducts) {
+        throw new Error("Cannot delete category containing active products. Reassign or archive products first.");
       }
     }
 
@@ -489,7 +565,7 @@ export const dbStore = {
         const rows = await sql`
           SELECT 
             p.id, p.name, p.slug, p.short_description as "shortDescription", p.description,
-            p.category_id as "categoryId", p.sku, p.product_type as "productType", p.status,
+            p.category_id as "categoryId", p.category_ids as "categoryIds", p.sku, p.product_type as "productType", p.status,
             p.is_featured as "isFeatured", p.is_bestseller as "isBestseller",
             p.is_festival_special as "isFestivalSpecial",
             p.festival_discount_type as "festivalDiscountType",
@@ -525,25 +601,26 @@ export const dbStore = {
             ORDER BY is_primary DESC, display_order ASC;
           `;
           const allCats = await this.getCategories(false);
-          prods = rows.map((p: any) => ({
-            ...p,
-            regularPrice: Number(p.regularPrice).toFixed(2),
-            salePrice: p.salePrice ? Number(p.salePrice).toFixed(2) : null,
-            variantGroups: typeof p.variantGroups === "string" ? JSON.parse(p.variantGroups) : (p.variantGroups || []),
-            customColorPalette: typeof p.customColorPalette === "string" ? JSON.parse(p.customColorPalette) : (p.customColorPalette || []),
-            images: allImages.filter((img: any) => img.productId === p.id),
-            category: allCats.find((c: any) => c.id === p.categoryId),
-          }));
+          prods = rows.map((p: any) =>
+            enrichProductWithCategories(
+              {
+                ...p,
+                regularPrice: Number(p.regularPrice).toFixed(2),
+                salePrice: p.salePrice ? Number(p.salePrice).toFixed(2) : null,
+                variantGroups: typeof p.variantGroups === "string" ? JSON.parse(p.variantGroups) : (p.variantGroups || []),
+                customColorPalette: typeof p.customColorPalette === "string" ? JSON.parse(p.customColorPalette) : (p.customColorPalette || []),
+                images: allImages.filter((img: any) => img.productId === p.id),
+              },
+              allCats
+            )
+          );
         }
       } catch (e) {
         console.error("DB getProducts error, falling back to memory:", e);
       }
     }
     if (prods.length === 0) {
-      prods = store.products.map((p) => ({
-        ...p,
-        category: p.category || store.categories.find((c) => c.id === p.categoryId),
-      }));
+      prods = store.products.map((p) => enrichProductWithCategories(p, store.categories));
     }
 
     // Status filter
@@ -555,11 +632,19 @@ export const dbStore = {
       }
     }
 
-    // Category filter
+    // Category filter (supports single or multiple assigned categories)
     if (filters?.categorySlug) {
-      prods = prods.filter((p) => p.category?.slug === filters.categorySlug);
+      prods = prods.filter(
+        (p) =>
+          (Array.isArray(p.categories) && p.categories.some((c: any) => c.slug === filters.categorySlug)) ||
+          p.category?.slug === filters.categorySlug
+      );
     } else if (filters?.categoryId) {
-      prods = prods.filter((p) => p.categoryId === filters.categoryId);
+      prods = prods.filter(
+        (p) =>
+          (Array.isArray(p.categoryIds) && p.categoryIds.includes(filters.categoryId)) ||
+          p.categoryId === filters.categoryId
+      );
     }
 
     // Search filter
@@ -652,7 +737,7 @@ export const dbStore = {
         const rows = await sql`
           SELECT 
             p.id, p.name, p.slug, p.short_description as "shortDescription", p.description,
-            p.category_id as "categoryId", p.sku, p.product_type as "productType", p.status,
+            p.category_id as "categoryId", p.category_ids as "categoryIds", p.sku, p.product_type as "productType", p.status,
             p.is_featured as "isFeatured", p.is_bestseller as "isBestseller",
             p.is_festival_special as "isFestivalSpecial",
             p.festival_discount_type as "festivalDiscountType",
@@ -696,17 +781,19 @@ export const dbStore = {
             WHERE product_id = ${p.id} AND is_active = true
             ORDER BY created_at ASC;
           `;
-          const cat = await this.getCategoryById(p.categoryId);
-          return {
-            ...p,
-            regularPrice: Number(p.regularPrice).toFixed(2),
-            salePrice: p.salePrice ? Number(p.salePrice).toFixed(2) : null,
-            variantGroups: typeof p.variantGroups === "string" ? JSON.parse(p.variantGroups) : (p.variantGroups || []),
-            customColorPalette: typeof p.customColorPalette === "string" ? JSON.parse(p.customColorPalette) : (p.customColorPalette || []),
-            images: images || [],
-            variants: variants || [],
-            category: cat,
-          };
+          const allCats = await this.getCategories(false);
+          return enrichProductWithCategories(
+            {
+              ...p,
+              regularPrice: Number(p.regularPrice).toFixed(2),
+              salePrice: p.salePrice ? Number(p.salePrice).toFixed(2) : null,
+              variantGroups: typeof p.variantGroups === "string" ? JSON.parse(p.variantGroups) : (p.variantGroups || []),
+              customColorPalette: typeof p.customColorPalette === "string" ? JSON.parse(p.customColorPalette) : (p.customColorPalette || []),
+              images: images || [],
+              variants: variants || [],
+            },
+            allCats
+          );
         }
       } catch (e) {
         console.error("DB getProductBySlug error:", e);
@@ -714,11 +801,10 @@ export const dbStore = {
     }
     const prod = store.products.find((p) => p.slug === slug);
     if (!prod) return null;
-    const cat = store.categories.find((c) => c.id === prod.categoryId);
     const sortedImages = (prod.images || []).slice().sort((a: any, b: any) =>
       (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || (a.displayOrder || 0) - (b.displayOrder || 0)
     );
-    return { ...prod, images: sortedImages, category: cat };
+    return enrichProductWithCategories({ ...prod, images: sortedImages }, store.categories);
   },
 
   async getProductById(id: string) {
@@ -727,7 +813,7 @@ export const dbStore = {
         const rows = await sql`
           SELECT 
             p.id, p.name, p.slug, p.short_description as "shortDescription", p.description,
-            p.category_id as "categoryId", p.sku, p.product_type as "productType", p.status,
+            p.category_id as "categoryId", p.category_ids as "categoryIds", p.sku, p.product_type as "productType", p.status,
             p.is_featured as "isFeatured", p.is_bestseller as "isBestseller",
             p.is_festival_special as "isFestivalSpecial",
             p.festival_discount_type as "festivalDiscountType",
@@ -771,17 +857,19 @@ export const dbStore = {
             WHERE product_id = ${p.id} AND is_active = true
             ORDER BY created_at ASC;
           `;
-          const cat = await this.getCategoryById(p.categoryId);
-          return {
-            ...p,
-            regularPrice: Number(p.regularPrice).toFixed(2),
-            salePrice: p.salePrice ? Number(p.salePrice).toFixed(2) : null,
-            variantGroups: typeof p.variantGroups === "string" ? JSON.parse(p.variantGroups) : (p.variantGroups || []),
-            customColorPalette: typeof p.customColorPalette === "string" ? JSON.parse(p.customColorPalette) : (p.customColorPalette || []),
-            images: images || [],
-            variants: variants || [],
-            category: cat,
-          };
+          const allCats = await this.getCategories(false);
+          return enrichProductWithCategories(
+            {
+              ...p,
+              regularPrice: Number(p.regularPrice).toFixed(2),
+              salePrice: p.salePrice ? Number(p.salePrice).toFixed(2) : null,
+              variantGroups: typeof p.variantGroups === "string" ? JSON.parse(p.variantGroups) : (p.variantGroups || []),
+              customColorPalette: typeof p.customColorPalette === "string" ? JSON.parse(p.customColorPalette) : (p.customColorPalette || []),
+              images: images || [],
+              variants: variants || [],
+            },
+            allCats
+          );
         }
       } catch (e) {
         console.error("DB getProductById error:", e);
@@ -789,11 +877,10 @@ export const dbStore = {
     }
     const prod = store.products.find((p) => p.id === id);
     if (!prod) return null;
-    const cat = store.categories.find((c) => c.id === prod.categoryId);
     const sortedImages = (prod.images || []).slice().sort((a: any, b: any) =>
       (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || (a.displayOrder || 0) - (b.displayOrder || 0)
     );
-    return { ...prod, images: sortedImages, category: cat };
+    return enrichProductWithCategories({ ...prod, images: sortedImages }, store.categories);
   },
 
   async createProduct(data: any) {
@@ -804,6 +891,10 @@ export const dbStore = {
     const salePrice = data.salePrice ? Number(data.salePrice).toFixed(2) : null;
     const costPrice = data.costPrice ? Number(data.costPrice).toFixed(2) : null;
     const stockQuantity = Number(data.stockQuantity) || 0;
+    const { categoryId: primaryCategoryId, categoryIds } = normalizeProductCategoryInput(
+      data.categoryIds,
+      data.categoryId
+    );
 
     const sortedImages = (data.images || []).slice().sort((a: any, b: any) =>
       (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0) || (a.displayOrder || 0) - (b.displayOrder || 0)
@@ -813,7 +904,7 @@ export const dbStore = {
       try {
         await sql`
           INSERT INTO products (
-            id, name, slug, short_description, description, category_id, sku,
+            id, name, slug, short_description, description, category_id, category_ids, sku,
             product_type, status, is_featured, is_bestseller, is_festival_special,
             festival_discount_type, festival_discount_percentage, festival_discount_amount,
             regular_price, sale_price, cost_price,
@@ -826,7 +917,7 @@ export const dbStore = {
             materials, dispatch_time_days, seo_title, seo_description, created_at, updated_at
           ) VALUES (
             ${id}, ${data.name}, ${slug}, ${data.shortDescription || null}, ${data.description},
-            ${data.categoryId}, ${sku}, ${data.productType || 'ready_made'}, ${data.status || 'published'},
+            ${primaryCategoryId}, ${JSON.stringify(categoryIds)}::jsonb, ${sku}, ${data.productType || 'ready_made'}, ${data.status || 'published'},
             ${Boolean(data.isFeatured)}, ${Boolean(data.isBestseller)}, ${Boolean(data.isFestivalSpecial)},
             ${data.festivalDiscountType || 'percentage'},
             ${data.festivalDiscountPercentage ? String(Number(data.festivalDiscountPercentage)) : null},
@@ -870,31 +961,41 @@ export const dbStore = {
       }
     }
 
-    const newProduct = {
-      ...data,
-      id,
-      slug,
-      sku,
-      regularPrice,
-      salePrice,
-      costPrice,
-      stockQuantity,
-      isFestivalSpecial: Boolean(data.isFestivalSpecial),
-      festivalDiscountType: data.festivalDiscountType || "percentage",
-      festivalDiscountPercentage: data.festivalDiscountPercentage || null,
-      festivalDiscountAmount: data.festivalDiscountAmount ? Number(data.festivalDiscountAmount) : null,
-      images: sortedImages,
-      variants: data.variants || [],
-      variantGroups: data.variantGroups || [],
-      customColorPalette: data.customColorPalette || [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    const newProduct = enrichProductWithCategories(
+      {
+        ...data,
+        id,
+        slug,
+        sku,
+        categoryId: primaryCategoryId,
+        categoryIds,
+        regularPrice,
+        salePrice,
+        costPrice,
+        stockQuantity,
+        isFestivalSpecial: Boolean(data.isFestivalSpecial),
+        festivalDiscountType: data.festivalDiscountType || "percentage",
+        festivalDiscountPercentage: data.festivalDiscountPercentage || null,
+        festivalDiscountAmount: data.festivalDiscountAmount ? Number(data.festivalDiscountAmount) : null,
+        images: sortedImages,
+        variants: data.variants || [],
+        variantGroups: data.variantGroups || [],
+        customColorPalette: data.customColorPalette || [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      store.categories
+    );
     store.products.unshift(newProduct);
     return newProduct;
   },
 
   async updateProduct(id: string, data: any) {
+    const hasCategoryUpdate = data.categoryIds !== undefined || data.categoryId !== undefined;
+    const normalizedCats = hasCategoryUpdate
+      ? normalizeProductCategoryInput(data.categoryIds, data.categoryId)
+      : { categoryId: "", categoryIds: [] as string[] };
+
     if (sql) {
       try {
         const regularPriceVal = data.regularPrice !== undefined ? String(Number(data.regularPrice).toFixed(2)) : null;
@@ -908,7 +1009,8 @@ export const dbStore = {
             slug = COALESCE(${data.slug || null}, slug),
             short_description = CASE WHEN ${data.shortDescription !== undefined} THEN ${data.shortDescription} ELSE short_description END,
             description = COALESCE(${data.description || null}, description),
-            category_id = COALESCE(${data.categoryId || null}, category_id),
+            category_id = CASE WHEN ${hasCategoryUpdate && Boolean(normalizedCats.categoryId)} THEN ${normalizedCats.categoryId} ELSE category_id END,
+            category_ids = CASE WHEN ${hasCategoryUpdate} THEN ${JSON.stringify(normalizedCats.categoryIds)}::jsonb ELSE category_ids END,
             sku = COALESCE(${data.sku || null}, sku),
             product_type = COALESCE(${data.productType || null}, product_type),
             status = COALESCE(${data.status || null}, status),
@@ -976,18 +1078,23 @@ export const dbStore = {
     const idx = store.products.findIndex((p) => p.id === id);
     if (idx !== -1) {
       const prev = store.products[idx];
-      store.products[idx] = {
-        ...prev,
-        ...data,
-        regularPrice: data.regularPrice !== undefined ? Number(data.regularPrice).toFixed(2) : prev.regularPrice,
-        salePrice: data.salePrice !== undefined && data.salePrice !== null ? Number(data.salePrice).toFixed(2) : data.salePrice === null ? null : prev.salePrice,
-        stockQuantity: data.stockQuantity !== undefined ? Number(data.stockQuantity) : prev.stockQuantity,
-        isFestivalSpecial: data.isFestivalSpecial !== undefined ? Boolean(data.isFestivalSpecial) : prev.isFestivalSpecial,
-        festivalDiscountType: data.festivalDiscountType !== undefined ? data.festivalDiscountType : prev.festivalDiscountType,
-        festivalDiscountPercentage: data.festivalDiscountPercentage !== undefined ? data.festivalDiscountPercentage : prev.festivalDiscountPercentage,
-        festivalDiscountAmount: data.festivalDiscountAmount !== undefined ? (data.festivalDiscountAmount ? Number(data.festivalDiscountAmount) : null) : prev.festivalDiscountAmount,
-        updatedAt: new Date(),
-      };
+      store.products[idx] = enrichProductWithCategories(
+        {
+          ...prev,
+          ...data,
+          categoryId: hasCategoryUpdate && normalizedCats.categoryId ? normalizedCats.categoryId : prev.categoryId,
+          categoryIds: hasCategoryUpdate ? normalizedCats.categoryIds : resolveProductCategoryIds(prev.categoryIds, prev.categoryId),
+          regularPrice: data.regularPrice !== undefined ? Number(data.regularPrice).toFixed(2) : prev.regularPrice,
+          salePrice: data.salePrice !== undefined && data.salePrice !== null ? Number(data.salePrice).toFixed(2) : data.salePrice === null ? null : prev.salePrice,
+          stockQuantity: data.stockQuantity !== undefined ? Number(data.stockQuantity) : prev.stockQuantity,
+          isFestivalSpecial: data.isFestivalSpecial !== undefined ? Boolean(data.isFestivalSpecial) : prev.isFestivalSpecial,
+          festivalDiscountType: data.festivalDiscountType !== undefined ? data.festivalDiscountType : prev.festivalDiscountType,
+          festivalDiscountPercentage: data.festivalDiscountPercentage !== undefined ? data.festivalDiscountPercentage : prev.festivalDiscountPercentage,
+          festivalDiscountAmount: data.festivalDiscountAmount !== undefined ? (data.festivalDiscountAmount ? Number(data.festivalDiscountAmount) : null) : prev.festivalDiscountAmount,
+          updatedAt: new Date(),
+        },
+        store.categories
+      );
       return store.products[idx];
     }
     return this.getProductById(id);
@@ -1095,7 +1202,10 @@ export const dbStore = {
           id: p.id,
           name: p.name,
           sku: p.sku,
-          category: p.category?.name || "Uncategorized",
+          category:
+            Array.isArray(p.categories) && p.categories.length > 0
+              ? p.categories.map((c: any) => c.name).join(", ")
+              : (p.category?.name || "Uncategorized"),
           trackInventory: track,
           stockQuantity: stockQty,
           lowStockThreshold: threshold,
@@ -2449,11 +2559,14 @@ export const dbStore = {
     } else if (hasCategoryFilter) {
       if (Array.isArray(items) && items.length > 0) {
         const { products } = await this.getProducts({ limit: 500 });
-        const catMap = new Map(products.map((p) => [p.id, p.categoryId]));
+        const catMap = new Map(
+          products.map((p) => [p.id, resolveProductCategoryIds(p.categoryIds, p.categoryId)])
+        );
         const matchingItems = items.filter(
           (it: any) =>
             (it.categoryId && it.categoryId === coupon.applicableCategoryId) ||
-            (it.productId && catMap.get(it.productId) === coupon.applicableCategoryId)
+            (Array.isArray(it.categoryIds) && it.categoryIds.includes(coupon.applicableCategoryId)) ||
+            (it.productId && (catMap.get(it.productId) || []).includes(coupon.applicableCategoryId))
         );
         const meetsMinCart = minAmount > 0 && cartAmount >= minAmount;
 

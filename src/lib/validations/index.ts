@@ -29,7 +29,8 @@ export const productSchema = z.object({
   slug: z.string().min(2, "Slug is required."),
   shortDescription: z.string().optional().nullable(),
   description: z.string().min(3, "Description must be at least 3 characters."),
-  categoryId: z.string().min(1, "Category is required."),
+  categoryId: z.string().optional().default(""),
+  categoryIds: z.array(z.string().min(1)).optional().default([]),
   sku: z.string().optional().nullable(),
   productType: z.enum(["ready_made", "made_to_order", "customised"]).default("ready_made"),
   status: z.enum(["draft", "published", "archived"]).default("published"),
@@ -146,6 +147,18 @@ export const productSchema = z.object({
     )
     .optional()
     .default([]),
+}).superRefine((data, ctx) => {
+  const hasCategoryIds =
+    Array.isArray(data.categoryIds) &&
+    data.categoryIds.some((id) => typeof id === "string" && id.trim().length > 0);
+  const hasCategoryId = typeof data.categoryId === "string" && data.categoryId.trim().length > 0;
+  if (!hasCategoryIds && !hasCategoryId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["categoryIds"],
+      message: "At least one category is required.",
+    });
+  }
 });
 
 // Checkout

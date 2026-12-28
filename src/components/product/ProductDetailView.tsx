@@ -722,10 +722,24 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
           
           {/* Title & Category */}
           <div className="space-y-2 border-b border-[#E8E0D5] pb-4">
-            {product.category && (
-              <span className="text-xs uppercase font-bold text-[#8C7A72] tracking-widest block">
-                {product.category.name}
-              </span>
+            {(product.categories?.length > 0 || product.category) && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs uppercase font-bold text-[#8C7A72] tracking-widest">
+                {product.categories?.length > 0 ? (
+                  product.categories.map((cat: any, idx: number) => (
+                    <React.Fragment key={cat.id || cat.slug || idx}>
+                      {idx > 0 && <span className="text-[#C5B8B0]">•</span>}
+                      <Link
+                        href={`/shop?category=${cat.slug}`}
+                        className="hover:text-[#2C332D] transition-colors"
+                      >
+                        {cat.name}
+                      </Link>
+                    </React.Fragment>
+                  ))
+                ) : (
+                  <span>{product.category.name}</span>
+                )}
+              </div>
             )}
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#2C332D] leading-snug">
               {product.name}

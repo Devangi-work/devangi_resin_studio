@@ -25,6 +25,7 @@ export interface ProductCardProps {
     trackInventory?: boolean;
     images?: Array<{ imageUrl: string; altText?: string; isPrimary?: boolean }>;
     category?: { name: string; slug: string };
+    categories?: Array<{ id?: string; name: string; slug: string }>;
   };
   aspectRatio?: "portrait" | "square";
   priority?: boolean;
@@ -226,13 +227,15 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
         }`}
       >
         <div className="min-w-0">
-          {product.category && (
+          {((product.categories && product.categories.length > 0) || product.category) && (
             <span
               className={`text-[9px] sm:text-[10px] uppercase font-bold tracking-wider truncate block mb-0.5 ${
                 isFestive ? "text-[#8C1D38]" : "text-[#8C6E79]"
               }`}
             >
-              {product.category.name}
+              {product.categories && product.categories.length > 0
+                ? product.categories.map((c) => c.name).join(" • ")
+                : product.category?.name}
             </span>
           )}
           <Link

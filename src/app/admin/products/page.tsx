@@ -56,7 +56,14 @@ export default function AdminProductsPage() {
   // Filtered list
   const filteredProducts = products.filter((p) => {
     if (statusFilter !== "all" && p.status !== statusFilter) return false;
-    if (categoryFilter !== "all" && p.categoryId !== categoryFilter) return false;
+    if (categoryFilter !== "all") {
+      const catIds: string[] = Array.isArray(p.categoryIds) && p.categoryIds.length > 0
+        ? p.categoryIds
+        : p.categoryId
+          ? [p.categoryId]
+          : [];
+      if (!catIds.includes(categoryFilter) && p.categoryId !== categoryFilter) return false;
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
@@ -317,7 +324,15 @@ export default function AdminProductsPage() {
                 </tr>
               ) : (
                 filteredProducts.map((p) => {
-                  const catName = categories.find((c) => c.id === p.categoryId)?.name || "—";
+                  const prodCatIds: string[] =
+                    Array.isArray(p.categoryIds) && p.categoryIds.length > 0
+                      ? p.categoryIds
+                      : p.categoryId
+                        ? [p.categoryId]
+                        : [];
+                  const prodCatNames = prodCatIds
+                    .map((cid) => categories.find((c) => c.id === cid)?.name)
+                    .filter(Boolean) as string[];
                   const primaryImg = p.images?.[0]?.imageUrl || "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=800";
 
                   return (
@@ -361,7 +376,22 @@ export default function AdminProductsPage() {
                       </td>
 
                       <td className="py-3 px-4 font-mono text-[11px] text-[#736C66]">{p.sku}</td>
-                      <td className="py-3 px-4 text-[#736C66]">{catName}</td>
+                      <td className="py-3 px-4 text-[#736C66]">
+                        {prodCatNames.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {prodCatNames.map((name, idx) => (
+                              <span
+                                key={`${p.id}-cat-${idx}`}
+                                className="px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E8E0D5] text-[10px] font-medium text-[#2C332D] whitespace-nowrap"
+                              >
+                                {name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                       
                       {/* Price */}
                       <td className="py-3 px-4 font-bold">

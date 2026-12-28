@@ -87,6 +87,7 @@ export const products = pgTable(
     categoryId: text("category_id")
       .notNull()
       .references(() => categories.id, { onDelete: "restrict" }),
+    categoryIds: jsonb("category_ids").default([]).notNull(),
     sku: text("sku").notNull().unique(),
     productType: text("product_type").default("ready_made").notNull(), // 'ready_made' | 'made_to_order' | 'customised'
     status: text("status").default("draft").notNull(), // 'draft' | 'published' | 'archived'

@@ -1358,6 +1358,13 @@ export default function AdminSettingsPage() {
                     }
                   }}
                 />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("qrUploadInput")?.click()}
+                  className="px-4 py-2 bg-[#2C332D] text-white text-xs font-semibold rounded-xl hover:bg-[#3D473E] transition shadow-sm"
+                >
+                  {settings.upiQrCodeUrl ? "Replace QR Code Image" : "Upload QR Code Image"}
+                </button>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
