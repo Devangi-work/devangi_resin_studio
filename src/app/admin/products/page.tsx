@@ -128,8 +128,7 @@ export default function AdminProductsPage() {
     const count = selectedIds.length;
     if (
       !confirm(
-        `Are you sure you want to permanently delete these ${count} selected product${
-          count > 1 ? "s" : ""
+        `Are you sure you want to permanently delete these ${count} selected product${count > 1 ? "s" : ""
         }? This will remove them from your boutique catalog and cannot be undone.`
       )
     ) {
@@ -174,7 +173,7 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
-      
+
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -392,7 +391,7 @@ export default function AdminProductsPage() {
                           "—"
                         )}
                       </td>
-                      
+
                       {/* Price */}
                       <td className="py-3 px-4 font-bold">
                         ₹{Number(p.salePrice || p.regularPrice).toFixed(2)}
@@ -406,11 +405,10 @@ export default function AdminProductsPage() {
                       {/* Stock */}
                       <td className="py-3 px-4">
                         <span
-                          className={`font-semibold ${
-                            p.stockQuantity <= p.lowStockThreshold && p.trackInventory
+                          className={`font-semibold ${p.stockQuantity <= p.lowStockThreshold && p.trackInventory
                               ? "text-[#DF4C4C]"
                               : "text-[#2C332D]"
-                          }`}
+                            }`}
                         >
                           {p.trackInventory ? p.stockQuantity : "Unlimited"}
                         </span>
@@ -419,13 +417,12 @@ export default function AdminProductsPage() {
                       {/* Status */}
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
-                            p.status === "published"
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${p.status === "published"
                               ? "bg-[#E8EFE8] text-[#2E7D32]"
                               : p.status === "draft"
-                              ? "bg-[#FAF4EC] text-[#B8972E]"
-                              : "bg-[#F4EBE6] text-[#736C66]"
-                          }`}
+                                ? "bg-[#FAF4EC] text-[#B8972E]"
+                                : "bg-[#F4EBE6] text-[#736C66]"
+                            }`}
                         >
                           {p.status}
                         </span>

@@ -34,7 +34,7 @@ import {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, appliedCoupon, setAppliedCoupon, clearCart } = useCart();
+  const { items, subtotal, appliedCoupon, setAppliedCoupon, couponError, setCouponError, clearCart } = useCart();
 
   // Authentication State
   const [authChecked, setAuthChecked] = useState(false);
@@ -97,7 +97,6 @@ export default function CheckoutPage() {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedAmount, setCopiedAmount] = useState(false);
   const [couponInput, setCouponInput] = useState("");
-  const [couponError, setCouponError] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -450,6 +449,7 @@ export default function CheckoutPage() {
         setAppliedCoupon({
           code: data.coupon.code,
           discountAmount: Number(data.discountAmount),
+          minCartAmount: Number(data.coupon?.minCartAmount || 0),
         });
         setCouponInput("");
       } else {
@@ -1221,7 +1221,7 @@ export default function CheckoutPage() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex space-x-2">
                   <div className="relative flex-1">
                     <Tag className="w-3.5 h-3.5 text-[#8C7A72] absolute left-3 top-3" />
@@ -1242,7 +1242,22 @@ export default function CheckoutPage() {
                     {couponLoading ? "..." : "Apply"}
                   </button>
                 </div>
-                {couponError && <p className="text-[11px] text-[#DF4C4C]">{couponError}</p>}
+                {couponError && (
+                  <div className="flex items-start justify-between gap-2 text-[11px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2">
+                    <div className="flex items-start space-x-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#DC2626]" />
+                      <span>{couponError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCouponError("")}
+                      className="text-[#991B1B] hover:text-[#7F1D1D] flex-shrink-0"
+                      aria-label="Dismiss coupon message"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

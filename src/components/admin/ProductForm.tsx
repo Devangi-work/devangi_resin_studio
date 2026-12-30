@@ -533,8 +533,8 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
             type="button"
             onClick={() => setActiveTab(tab.key as any)}
             className={`px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${activeTab === tab.key
-                ? "bg-[#2C332D] text-white shadow-sm"
-                : "text-[#736C66] hover:text-[#2C332D] hover:bg-white"
+              ? "bg-[#2C332D] text-white shadow-sm"
+              : "text-[#736C66] hover:text-[#2C332D] hover:bg-white"
               }`}
           >
             {tab.label}
@@ -664,11 +664,10 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                     return (
                       <label
                         key={c.id}
-                        className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs cursor-pointer transition-all ${
-                          isChecked
+                        className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs cursor-pointer transition-all ${isChecked
                             ? "bg-white border-[#D4AF37] text-[#2C332D] font-semibold shadow-2xs"
                             : "bg-white/60 border-[#E8E0D5] text-[#736C66] hover:bg-white hover:text-[#2C332D]"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center space-x-2 min-w-0">
                           <input
@@ -811,11 +810,10 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, festivalDiscountType: "percentage" })}
-                        className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center space-x-1.5 ${
-                          (formData.festivalDiscountType || "percentage") === "percentage"
+                        className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center space-x-1.5 ${(formData.festivalDiscountType || "percentage") === "percentage"
                             ? "bg-[#6A162B] text-white border-[#6A162B] shadow-xs"
                             : "bg-white text-[#736C66] border-[#E8E0D5] hover:bg-[#FAF8F5]"
-                        }`}
+                          }`}
                       >
                         <span>% Percentage Discount</span>
                       </button>
@@ -823,11 +821,10 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, festivalDiscountType: "fixed" })}
-                        className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center space-x-1.5 ${
-                          formData.festivalDiscountType === "fixed"
+                        className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center space-x-1.5 ${formData.festivalDiscountType === "fixed"
                             ? "bg-[#6A162B] text-white border-[#6A162B] shadow-xs"
                             : "bg-white text-[#736C66] border-[#E8E0D5] hover:bg-[#FAF8F5]"
-                        }`}
+                          }`}
                       >
                         <span>₹ Direct Fixed Amount</span>
                       </button>
@@ -1238,11 +1235,10 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                               <button
                                 type="button"
                                 onClick={() => setDefaultVariantOption(gIdx, oIdx)}
-                                className={`px-2 py-1 rounded-md text-[10px] font-bold transition flex items-center space-x-1 ${
-                                  opt.isDefault
+                                className={`px-2 py-1 rounded-md text-[10px] font-bold transition flex items-center space-x-1 ${opt.isDefault
                                     ? "bg-[#2C332D] text-[#D4AF37] ring-1 ring-[#D4AF37] shadow-xs"
                                     : "bg-[#FAF4EC] text-[#736C66] hover:bg-[#F3E8DB] hover:text-[#2C332D]"
-                                }`}
+                                  }`}
                                 title={opt.isDefault ? "Default selected option" : "Click to make this option the default selected"}
                               >
                                 <span>{opt.isDefault ? "★ Default" : "Set Default"}</span>
@@ -1451,8 +1447,8 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                           disabled={alreadyAdded}
                           onClick={() => addColorToPalette(preset)}
                           className={`text-[10px] px-2.5 py-1 rounded-lg border transition ${alreadyAdded
-                              ? "bg-[#FAF4EC] border-[#D4AF37]/30 text-[#8C7A72] opacity-60 cursor-not-allowed"
-                              : "bg-white border-[#E8E0D5] hover:border-[#D4AF37] text-[#2C332D] font-medium"
+                            ? "bg-[#FAF4EC] border-[#D4AF37]/30 text-[#8C7A72] opacity-60 cursor-not-allowed"
+                            : "bg-white border-[#E8E0D5] hover:border-[#D4AF37] text-[#2C332D] font-medium"
                             }`}
                         >
                           + {preset}

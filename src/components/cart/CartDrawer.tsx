@@ -18,6 +18,7 @@ import {
   MessageCircle,
   MapPin,
   Check,
+  AlertCircle,
 } from "lucide-react";
 import { buildCartWhatsAppMessage, getWhatsAppUrl } from "@/lib/whatsapp";
 import { resolveShippingCharge, CityShippingRate } from "@/lib/shipping";
@@ -35,10 +36,11 @@ export function CartDrawer() {
     subtotal,
     appliedCoupon,
     setAppliedCoupon,
+    couponError,
+    setCouponError,
   } = useCart();
 
   const [couponInput, setCouponInput] = useState("");
-  const [couponError, setCouponError] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
 
   // Authentication & Settings & Shipping states
@@ -139,7 +141,8 @@ export function CartDrawer() {
       if (data.valid) {
         setAppliedCoupon({
           code: data.coupon.code,
-          discountAmount: data.discountAmount,
+          discountAmount: Number(data.discountAmount),
+          minCartAmount: Number(data.coupon?.minCartAmount || 0),
         });
         setCouponInput("");
       } else {
@@ -606,7 +609,7 @@ export function CartDrawer() {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleApplyCoupon} className="space-y-1">
+                <form onSubmit={handleApplyCoupon} className="space-y-1.5">
                   <div className="flex space-x-2">
                     <div className="relative flex-1">
                       <Tag className="w-3.5 h-3.5 text-[#7A5E68] absolute left-3 top-3" />
@@ -626,7 +629,22 @@ export function CartDrawer() {
                       {couponLoading ? "..." : "Apply"}
                     </button>
                   </div>
-                  {couponError && <p className="text-[11px] text-[#DF4C4C]">{couponError}</p>}
+                  {couponError && (
+                    <div className="flex items-start justify-between gap-2 text-[11px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-2.5 py-2">
+                      <div className="flex items-start space-x-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#DC2626]" />
+                        <span>{couponError}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setCouponError("")}
+                        className="text-[#991B1B] hover:text-[#7F1D1D] flex-shrink-0"
+                        aria-label="Dismiss coupon message"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
                 </form>
               )}
 

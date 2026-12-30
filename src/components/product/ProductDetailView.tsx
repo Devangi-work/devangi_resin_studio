@@ -140,11 +140,11 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
   const availableColors = Array.isArray(product.customColorPalette) && product.customColorPalette.length > 0
     ? product.customColorPalette
     : [
-        "Ocean Blue & Gold Leaf",
-        "Rose Gold & Blush Pink",
-        "Emerald Green & Gold",
-        "Cosmic Lavender & Pearl",
-      ];
+      "Ocean Blue & Gold Leaf",
+      "Rose Gold & Blush Pink",
+      "Emerald Green & Gold",
+      "Cosmic Lavender & Pearl",
+    ];
 
   // Personalization state
   const [customName, setCustomName] = useState("");
@@ -208,8 +208,8 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
 
   const regularUnitPrice = hasSelectedVariants
     ? (baseSale && baseSale > 0 && baseRegular > baseSale
-        ? Math.max(baseRegular, variantsSum + (baseRegular - baseSale))
-        : isFestive && festDiscountAmount > 0
+      ? Math.max(baseRegular, variantsSum + (baseRegular - baseSale))
+      : isFestive && festDiscountAmount > 0
         ? Math.max(baseRegular, variantsSum + festDiscountAmount)
         : Math.max(baseRegular, variantsSum)) + persSurcharge
     : baseRegular + persSurcharge;
@@ -232,8 +232,8 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
   const maxStock = selectedVariant
     ? selectedVariant.inventory
     : product.trackInventory
-    ? product.stockQuantity
-    : 99;
+      ? product.stockQuantity
+      : 99;
   const isOutOfStock = product.trackInventory && !product.allowBackorders && maxStock <= 0;
 
   // Handle reference image upload
@@ -277,13 +277,13 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
 
     const personalizationDetails = (hasCustomization || selectedVariants.length > 0)
       ? {
-          customName: customName.trim() || undefined,
-          initials: initials.trim() || undefined,
-          color: product.customColorEnabled ? selectedColor : undefined,
-          design: product.customDesignEnabled ? selectedDesign : undefined,
-          notes: personalizationNotes.trim() || undefined,
-          selectedVariants: selectedVariants.length > 0 ? selectedVariants : undefined,
-        }
+        customName: customName.trim() || undefined,
+        initials: initials.trim() || undefined,
+        color: product.customColorEnabled ? selectedColor : undefined,
+        design: product.customDesignEnabled ? selectedDesign : undefined,
+        notes: personalizationNotes.trim() || undefined,
+        selectedVariants: selectedVariants.length > 0 ? selectedVariants : undefined,
+      }
       : undefined;
 
     addItem({
@@ -329,7 +329,7 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
           setCustomer(data.customer);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     // 2. Fetch site settings
     fetch("/api/settings")
@@ -342,7 +342,7 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Automatically determine city and shipping rate from the customer's completed profile
@@ -364,8 +364,8 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
   const freeThreshold = shippingInfo.freeShippingThreshold;
   const matchedRate = shippingInfo.matchedCityName
     ? configuredCityRates.find(
-        (r) => r.name.toLowerCase() === shippingInfo.matchedCityName?.toLowerCase()
-      ) || { name: shippingInfo.matchedCityName }
+      (r) => r.name.toLowerCase() === shippingInfo.matchedCityName?.toLowerCase()
+    ) || { name: shippingInfo.matchedCityName }
     : null;
 
   const triggerWhatsAppRedirect = async (cust: any, customSelections?: any) => {
@@ -386,15 +386,15 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
     const pers = customSelections?.personalizationDetails !== undefined
       ? customSelections.personalizationDetails
       : ((hasCustomization || activeSelectedVariants.length > 0)
-          ? {
-              customName: customName.trim() || undefined,
-              initials: initials.trim() || undefined,
-              color: product.customColorEnabled ? selectedColor : undefined,
-              design: product.customDesignEnabled ? selectedDesign : undefined,
-              notes: personalizationNotes.trim() || undefined,
-              selectedVariants: activeSelectedVariants.length > 0 ? activeSelectedVariants : undefined,
-            }
-          : undefined);
+        ? {
+          customName: customName.trim() || undefined,
+          initials: initials.trim() || undefined,
+          color: product.customColorEnabled ? selectedColor : undefined,
+          design: product.customDesignEnabled ? selectedDesign : undefined,
+          notes: personalizationNotes.trim() || undefined,
+          selectedVariants: activeSelectedVariants.length > 0 ? activeSelectedVariants : undefined,
+        }
+        : undefined);
 
     const productSubtotal = (currentUnitPrice + (isGift ? giftWrapCharge : 0)) * qty;
     const targetCity = (cust?.city || cust?.state || customer?.city || customer?.state || userCity || "").trim();
@@ -589,13 +589,13 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
                 }
                 sessionStorage.removeItem(`pending_buy1click_${product.id}`);
               }
-            } catch {}
+            } catch { }
 
             window.history.replaceState({}, "", window.location.pathname);
             triggerWhatsAppRedirect(data.customer, restored);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [product.id, adminPhone, currentUnitPrice, giftWrapCharge]);
 
@@ -609,7 +609,7 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
         triggerWhatsAppRedirect(data.customer);
         return;
       }
-    } catch {}
+    } catch { }
 
     // 2. Not logged in -> save selections in sessionStorage
     try {
@@ -628,17 +628,17 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
           giftWrapped,
           personalizationDetails: (hasCustomization || selectedVariants.length > 0)
             ? {
-                customName: customName.trim() || undefined,
-                initials: initials.trim() || undefined,
-                color: product.customColorEnabled ? selectedColor : undefined,
-                design: product.customDesignEnabled ? selectedDesign : undefined,
-                notes: personalizationNotes.trim() || undefined,
-                selectedVariants: selectedVariants.length > 0 ? selectedVariants : undefined,
-              }
+              customName: customName.trim() || undefined,
+              initials: initials.trim() || undefined,
+              color: product.customColorEnabled ? selectedColor : undefined,
+              design: product.customDesignEnabled ? selectedDesign : undefined,
+              notes: personalizationNotes.trim() || undefined,
+              selectedVariants: selectedVariants.length > 0 ? selectedVariants : undefined,
+            }
             : undefined,
         })
       );
-    } catch {}
+    } catch { }
 
     // 3. Redirect to login page with return url to this product page
     const returnUrl = `/shop/${product.slug}?buy1click=true`;
@@ -648,7 +648,7 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
   return (
     <div className="space-y-16">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
-        
+
         {/* ---------------- 1. IMAGE GALLERY ---------------- */}
         <div className="lg:col-span-7 space-y-4">
           {/* Main Showcase Image */}
@@ -688,11 +688,10 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
                 <button
                   key={img.id || idx}
                   onClick={() => setActiveImage(img.imageUrl)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all relative ${
-                    activeImage === img.imageUrl
+                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all relative ${activeImage === img.imageUrl
                       ? "border-[#D4AF37] shadow-md scale-95"
                       : "border-[#E8E0D5] opacity-70 hover:opacity-100"
-                  }`}
+                    }`}
                 >
                   {img.imageUrl?.startsWith("data:") ? (
                     <img
@@ -719,7 +718,7 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
 
         {/* ---------------- 2. PRODUCT DETAILS & ACTIONS ---------------- */}
         <div className="lg:col-span-5 space-y-6">
-          
+
           {/* Title & Category */}
           <div className="space-y-2 border-b border-[#E8E0D5] pb-4">
             {(product.categories?.length > 0 || product.category) && (
@@ -844,11 +843,10 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
                             key={opt.id || oIdx}
                             type="button"
                             onClick={() => toggleVariantOption(group, opt)}
-                            className={`p-3 rounded-xl text-left border transition-all text-xs flex flex-col justify-between ${
-                              isSelected
+                            className={`p-3 rounded-xl text-left border transition-all text-xs flex flex-col justify-between ${isSelected
                                 ? "border-[#2C332D] bg-[#FAF8F5] ring-2 ring-[#2C332D] shadow-xs"
                                 : "border-[#E8E0D5] bg-white hover:border-[#D4AF37] text-[#736C66]"
-                            }`}
+                              }`}
                           >
                             <div className="flex items-center justify-between w-full">
                               <span className="font-semibold text-[#2C332D]">{opt.name}</span>
@@ -884,11 +882,10 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
                       key={v.id}
                       type="button"
                       onClick={() => toggleFlatVariant(v)}
-                      className={`p-3 rounded-xl text-left border transition-all text-xs flex flex-col justify-between ${
-                        isSelected
+                      className={`p-3 rounded-xl text-left border transition-all text-xs flex flex-col justify-between ${isSelected
                           ? "border-[#2C332D] bg-white ring-2 ring-[#2C332D] shadow-sm font-semibold"
                           : "border-[#E8E0D5] bg-[#FAF8F5] hover:bg-white text-[#736C66]"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between w-full">
                         <span className="font-semibold text-[#2C332D]">{v.name}</span>
@@ -975,11 +972,10 @@ export function ProductDetailView({ product, relatedProducts, settings: initialS
                         key={col}
                         type="button"
                         onClick={() => setSelectedColor(col)}
-                        className={`px-3 py-2 text-[11px] rounded-lg text-left border transition-all ${
-                          selectedColor === col
+                        className={`px-3 py-2 text-[11px] rounded-lg text-left border transition-all ${selectedColor === col
                             ? "bg-[#FAF4EC] border-[#B8972E] text-[#2C332D] font-bold shadow-xs"
                             : "bg-[#FAF8F5] border-[#E8E0D5] text-[#736C66] hover:bg-white"
-                        }`}
+                          }`}
                       >
                         {col}
                       </button>

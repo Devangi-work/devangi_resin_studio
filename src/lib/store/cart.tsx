@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { clarityIdentify, claritySet, clarityEvent } from "@/lib/analytics/clarity";
 
 export interface CartItem {
@@ -38,8 +38,10 @@ interface CartContextType {
   clearCart: () => void;
   subtotal: number;
   totalItems: number;
-  appliedCoupon: { code: string; discountAmount: number } | null;
-  setAppliedCoupon: (coupon: { code: string; discountAmount: number } | null) => void;
+  appliedCoupon: { code: string; discountAmount: number; minCartAmount?: number } | null;
+  setAppliedCoupon: (coupon: { code: string; discountAmount: number; minCartAmount?: number } | null) => void;
+  couponError: string;
+  setCouponError: (error: string) => void;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
 }
@@ -50,7 +52,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number; minCartAmount?: number } | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const [customerEmail, setCustomerEmail] = useState<string | undefined>(undefined);
   const [storageKey, setStorageKey] = useState<string>("resin_cart_guest");
 
   // Synchronize cart with active customer account
@@ -64,11 +68,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       // Track customer identity and segments in Microsoft Clarity
       if (isAuthenticated && data?.customer) {
+        setCustomerEmail(data.customer.email || undefined);
         clarityIdentify(data.customer.id, data.customer.fullName || data.customer.name);
         claritySet("user_type", "customer");
         if (data.customer.city) claritySet("customer_city", data.customer.city);
         if (data.customer.state) claritySet("customer_state", data.customer.state);
       } else {
+        setCustomerEmail(undefined);
         claritySet("user_type", "guest");
       }
       const stored = localStorage.getItem(key);
@@ -126,6 +132,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, isLoaded, storageKey]);
 
   const addItem = (newItem: CartItem) => {
+    setCouponError("");
     setItems((prev) => {
       const existingIdx = prev.findIndex((i) => i.id === newItem.id);
       if (existingIdx !== -1) {
@@ -168,6 +175,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clearCart = () => {
     setItems([]);
     setAppliedCoupon(null);
+    setCouponError("");
     try {
       localStorage.removeItem(storageKey);
       localStorage.removeItem("resin_cart");
@@ -185,6 +193,102 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
+  const itemsSignature = items
+    .map((it) => `${it.id}:${it.productId}:${it.price}:${it.quantity}:${it.giftWrapped ? 1 : 0}`)
+    .join("|");
+  const lastValidatedKeyRef = useRef<string>("");
+
+  // Automatically re-validate an applied coupon whenever cart items, subtotal, or user change
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const currentEmail = (customerEmail || "").trim();
+
+    if (!appliedCoupon?.code) {
+      lastValidatedKeyRef.current = "";
+      return;
+    }
+
+    if (items.length === 0 || subtotal <= 0) {
+      lastValidatedKeyRef.current = "";
+      setAppliedCoupon(null);
+      return;
+    }
+
+    // Immediate synchronous minimum cart total check
+    const minRequired = Number(appliedCoupon.minCartAmount || 0);
+    if (minRequired > 0 && subtotal < minRequired) {
+      const minDisplay = Number.isInteger(minRequired) ? String(minRequired) : minRequired.toFixed(2);
+      const code = appliedCoupon.code;
+      lastValidatedKeyRef.current = "";
+      setAppliedCoupon(null);
+      setCouponError(`Coupon "${code}" requires a minimum total cart amount of ₹${minDisplay}.`);
+      return;
+    }
+
+    const validationKey = `${appliedCoupon.code}|${subtotal}|${itemsSignature}|${currentEmail}`;
+    if (lastValidatedKeyRef.current === validationKey) {
+      return;
+    }
+
+    let cancelled = false;
+    const couponCode = appliedCoupon.code;
+
+    fetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: couponCode,
+        cartAmount: subtotal,
+        customerEmail: currentEmail || undefined,
+        items: items.map((it) => ({
+          productId: it.productId,
+          price: it.price,
+          quantity: it.quantity,
+        })),
+      }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        lastValidatedKeyRef.current = validationKey;
+
+        if (data?.valid) {
+          const nextDiscount = Number(data.discountAmount || 0);
+          const nextMin = Number(data.coupon?.minCartAmount || 0);
+          setCouponError("");
+          setAppliedCoupon((prev) => {
+            if (!prev || prev.code !== data.coupon?.code) return prev;
+            if (
+              Math.abs(prev.discountAmount - nextDiscount) > 0.009 ||
+              Number(prev.minCartAmount || 0) !== nextMin
+            ) {
+              return {
+                code: data.coupon.code,
+                discountAmount: nextDiscount,
+                minCartAmount: nextMin,
+              };
+            }
+            return prev;
+          });
+        } else {
+          lastValidatedKeyRef.current = "";
+          setAppliedCoupon(null);
+          setCouponError(
+            data?.message ||
+              `Coupon "${couponCode}" was removed because your cart no longer meets the coupon requirements.`
+          );
+        }
+      })
+      .catch(() => {
+        // Leave lastValidatedKeyRef untouched so next render can retry if needed
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, subtotal, itemsSignature, appliedCoupon?.code, appliedCoupon?.minCartAmount, customerEmail]);
+
   return (
     <CartContext.Provider
       value={{
@@ -197,6 +301,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         totalItems,
         appliedCoupon,
         setAppliedCoupon,
+        couponError,
+        setCouponError,
         isCartOpen,
         setIsCartOpen,
       }}

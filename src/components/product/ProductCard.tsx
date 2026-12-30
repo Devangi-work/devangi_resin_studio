@@ -94,11 +94,10 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
 
   return (
     <div
-      className={`group flex flex-col transition-all duration-300 relative rounded-2xl sm:rounded-3xl overflow-hidden ${
-        isFestive
+      className={`group flex flex-col transition-all duration-300 relative rounded-2xl sm:rounded-3xl overflow-hidden ${isFestive
           ? "bg-gradient-to-b from-[#FFFDF9] via-[#FFF9FA] to-[#FFF0F4] border-2 border-[#D4AF37] shadow-lg shadow-[#D4AF37]/15 ring-1 sm:ring-2 ring-[#D4AF37]/40 hover:border-[#C59B27] hover:ring-[#D4AF37]/70 hover:shadow-2xl hover:-translate-y-1 p-1.5 sm:p-2.5"
           : "bg-white border border-[#EFE3E7] hover:border-[#D4AF37] hover:shadow-xl hover:-translate-y-1 rounded-2xl overflow-hidden"
-      }`}
+        }`}
     >
       {/* Decorative Festive Top Ribbon Glow */}
       {isFestive && (
@@ -108,22 +107,19 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
       {/* Image Container with generous luxury proportions */}
       <Link
         href={`/shop/${product.slug}`}
-        className={`relative ${
-          aspectRatio === "portrait" ? "aspect-[4/5]" : "aspect-square"
-        } overflow-hidden block ${
-          isFestive
+        className={`relative ${aspectRatio === "portrait" ? "aspect-[4/5]" : "aspect-square"
+          } overflow-hidden block ${isFestive
             ? "rounded-xl sm:rounded-2xl bg-white shadow-xs border border-[#E8C568]/40"
             : "bg-[#FCFAF8]"
-        }`}
+          }`}
       >
         {/* Primary Image */}
         {primaryImage.startsWith("data:") ? (
           <img
             src={primaryImage}
             alt={product.name}
-            className={`product-card-image w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
-              secondaryImage ? "group-hover:opacity-0" : ""
-            }`}
+            className={`product-card-image w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 ${secondaryImage ? "group-hover:opacity-0" : ""
+              }`}
             loading={priority ? "eager" : "lazy"}
           />
         ) : (
@@ -133,9 +129,8 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
             fill
             priority={priority}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className={`product-card-image object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
-              secondaryImage ? "group-hover:opacity-0" : ""
-            }`}
+            className={`product-card-image object-cover transition-all duration-700 ease-out group-hover:scale-105 ${secondaryImage ? "group-hover:opacity-0" : ""
+              }`}
           />
         )}
 
@@ -201,11 +196,10 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
         {!isOutOfStock && (
           <button
             onClick={handleQuickAdd}
-            className={`absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 rounded-full shadow-md flex items-center justify-center opacity-100 sm:opacity-0 group-hover:opacity-100 transform translate-y-0 sm:translate-y-2 group-hover:translate-y-0 transition-all duration-300 z-10 active:scale-95 ${
-              isFestive
+            className={`absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 rounded-full shadow-md flex items-center justify-center opacity-100 sm:opacity-0 group-hover:opacity-100 transform translate-y-0 sm:translate-y-2 group-hover:translate-y-0 transition-all duration-300 z-10 active:scale-95 ${isFestive
                 ? "bg-gradient-to-r from-[#6A162B] to-[#8F223D] text-[#FFDF78] hover:bg-[#D4AF37] hover:text-[#2E0B16] border border-[#FFDF78]/60 w-8 h-8 sm:w-10 sm:h-10"
                 : "bg-white/95 text-[#3A1823] hover:bg-[#3A1823] hover:text-white w-8 h-8 sm:w-9 sm:h-9"
-            }`}
+              }`}
             title="Quick Add to Cart"
             aria-label="Add to Cart"
           >
@@ -220,18 +214,16 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
 
       {/* Details */}
       <div
-        className={`flex-1 flex flex-col justify-between ${
-          isFestive
+        className={`flex-1 flex flex-col justify-between ${isFestive
             ? "p-2.5 sm:p-4 space-y-1.5 sm:space-y-2.5 bg-white/85 rounded-xl sm:rounded-2xl mt-1.5 sm:mt-2 border border-[#E8C568]/30 shadow-xs"
             : "p-2.5 sm:p-4 space-y-1.5 sm:space-y-2"
-        }`}
+          }`}
       >
         <div className="min-w-0">
           {((product.categories && product.categories.length > 0) || product.category) && (
             <span
-              className={`text-[9px] sm:text-[10px] uppercase font-bold tracking-wider truncate block mb-0.5 ${
-                isFestive ? "text-[#8C1D38]" : "text-[#8C6E79]"
-              }`}
+              className={`text-[9px] sm:text-[10px] uppercase font-bold tracking-wider truncate block mb-0.5 ${isFestive ? "text-[#8C1D38]" : "text-[#8C6E79]"
+                }`}
             >
               {product.categories && product.categories.length > 0
                 ? product.categories.map((c) => c.name).join(" • ")
@@ -240,11 +232,10 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
           )}
           <Link
             href={`/shop/${product.slug}`}
-            className={`font-serif font-semibold line-clamp-1 transition-colors block text-xs sm:text-base ${
-              isFestive
+            className={`font-serif font-semibold line-clamp-1 transition-colors block text-xs sm:text-base ${isFestive
                 ? "text-[#2D121C] hover:text-[#8C1D38]"
                 : "text-[#3A1823] hover:text-[#B84A67]"
-            }`}
+              }`}
             title={product.name}
           >
             {product.name}
@@ -253,25 +244,22 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
 
         {/* Pricing & Festival Savings */}
         <div
-          className={`flex items-baseline justify-between pt-1.5 sm:pt-2 border-t gap-1 min-w-0 ${
-            isFestive ? "border-[#E8C568]/40" : "border-[#FAF0F3]"
-          }`}
+          className={`flex items-baseline justify-between pt-1.5 sm:pt-2 border-t gap-1 min-w-0 ${isFestive ? "border-[#E8C568]/40" : "border-[#FAF0F3]"
+            }`}
         >
           <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 min-w-0">
             <span
-              className={`font-black tracking-tight ${
-                isFestive
+              className={`font-black tracking-tight ${isFestive
                   ? "text-sm sm:text-lg text-[#6A162B]"
                   : "text-xs sm:text-sm font-bold text-[#3A1823]"
-              }`}
+                }`}
             >
               ₹{currentPrice.toFixed(2)}
             </span>
             {hasDiscount && (
               <span
-                className={`text-[10px] sm:text-xs line-through ${
-                  isFestive ? "text-[#8C6E79]" : "text-[#AFA0A6]"
-                }`}
+                className={`text-[10px] sm:text-xs line-through ${isFestive ? "text-[#8C6E79]" : "text-[#AFA0A6]"
+                  }`}
               >
                 ₹{regular.toFixed(2)}
               </span>
@@ -291,15 +279,14 @@ export function ProductCard({ product, aspectRatio = "square", priority = false 
           type="button"
           onClick={handleQuickAdd}
           disabled={isOutOfStock}
-          className={`w-full mt-2 py-2 sm:py-2.5 px-3 rounded-xl font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center space-x-1.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs ${
-            isOutOfStock
+          className={`w-full mt-2 py-2 sm:py-2.5 px-3 rounded-xl font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center space-x-1.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs ${isOutOfStock
               ? "bg-[#FAF8F5] text-[#AFA0A6] border border-[#E8E0D5]"
               : added
-              ? "bg-[#E8EFE8] text-[#2E7D32] border border-[#C5D8C5]"
-              : isFestive
-              ? "bg-gradient-to-r from-[#6A162B] to-[#8F223D] hover:from-[#541222] hover:to-[#731B31] text-[#FFDF78] border border-[#FFDF78]/40 hover:shadow-md"
-              : "bg-[#2C332D] hover:bg-[#3D473E] text-white hover:shadow-md"
-          }`}
+                ? "bg-[#E8EFE8] text-[#2E7D32] border border-[#C5D8C5]"
+                : isFestive
+                  ? "bg-gradient-to-r from-[#6A162B] to-[#8F223D] hover:from-[#541222] hover:to-[#731B31] text-[#FFDF78] border border-[#FFDF78]/40 hover:shadow-md"
+                  : "bg-[#2C332D] hover:bg-[#3D473E] text-white hover:shadow-md"
+            }`}
           aria-label={isOutOfStock ? "Out of Stock" : added ? "Added to Cart" : `Add ${product.name} to Cart`}
         >
           {added ? (

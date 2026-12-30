@@ -2510,9 +2510,10 @@ export const dbStore = {
     const minAmount = Number(coupon.minCartAmount || 0);
 
     if (minAmount > 0 && cartAmount < minAmount) {
+      const minDisplay = Number.isInteger(minAmount) ? String(minAmount) : minAmount.toFixed(2);
       return {
         valid: false,
-        message: `Minimum order amount of ₹${coupon.minCartAmount} required for this coupon.`,
+        message: `Minimum order amount of ₹${minDisplay} is required for coupon "${coupon.code}".`,
       };
     }
 
